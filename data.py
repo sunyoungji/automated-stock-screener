@@ -1,3 +1,18 @@
+# Structure:
+#   1. Universe Collection       get_all_tickers()
+#   2. Price Data Collection     fetch_daily_prices(), fetch_weekly_prices()
+#   3. Fundamental Collection    fetch_fundamentals()
+#   4. Macro Collection (FRED)   fetch_macro(), get_latest_macro()
+#   5. Liquidity Filter          filter_by_liquidity()
+#   6. Main Data Loader          load_all_data()
+#
+# Output:
+#   daily_prices  : DataFrame
+#   weekly_prices : DataFrame
+#   fundamentals  : DataFrame
+#   macro         : DataFrame
+#   valid_tickers : list
+
 import pandas as pd
 import numpy as np
 import yfinance as yf
@@ -378,9 +393,3 @@ def load_all_data() -> dict:
         "valid_tickers": valid,
     }
 
-# ════════════════════════════════════════════
-# 7. Entry Point
-# ════════════════════════════════════════════
-
-if __name__ == "__main__":
-    data = load_all_data()

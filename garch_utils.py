@@ -15,6 +15,7 @@
 import numpy as np
 import pandas as pd
 from arch import arch_model
+import yfinance as yf
 from statsmodels.stats.diagnostic import acorr_ljungbox
 import warnings
 warnings.filterwarnings("ignore")
@@ -208,15 +209,14 @@ def select_garch_order(prices: pd.Series, ticker: str = "") -> dict:
 
 def get_volatility_signal(prices: pd.Series, ticker: str = "") -> dict:
     """
-    Extract volatility signals for screener
+    Extract GARCH-based volatility signal for position sizing
 
     Returns:
         {
-            "ticker"       : str,
-            "current_vol"  : float,  # Latest conditional volatility
-            "vol_expanding": bool,   # True if vol > prev_vol * 1.2
-            "vol_regime"   : str,    # "low" / "medium" / "high"
-            "position_scale: float,  # Position sizing scale (0.5 ~ 1.0)
+            "ticker"        : str,
+            "current_vol"   : float,  # Latest conditional volatility
+            "vol_regime"    : str,    # "low" / "medium" / "high"
+            "position_scale": float,  # Position sizing scale (0.5 ~ 1.0)
         }
     """
     garch_info = select_garch_order(prices, ticker)
@@ -225,37 +225,31 @@ def get_volatility_signal(prices: pd.Series, ticker: str = "") -> dict:
     # Fallback if conditional volatility is unavailable
     if cond_vol is None or len(cond_vol) < 10:
         return {
-            "ticker":        ticker,
-            "current_vol":   None,
-            "vol_expanding": False,
-            "vol_regime":    "unknown",
+            "ticker":         ticker,
+            "current_vol":    None,
+            "vol_regime":     "unknown",
             "position_scale": 0.5
         }
 
-    current_vol = cond_vol.iloc[-1]   # Latest volatility
-    prev_vol    = cond_vol.iloc[-2]   # Previous volatility
-    mean_vol    = cond_vol.mean()     # Historical mean volatility
-    std_vol     = cond_vol.std()      # Historical std of volatility
-
-    # Vol expanding: current > previous by 20%
-    # Used as entry timing signal (breakout confirmation)
-    vol_expanding = bool(current_vol > prev_vol * 1.2)
+    current_vol = cond_vol.iloc[-1]
+    mean_vol    = cond_vol.mean()
+    std_vol     = cond_vol.std()
 
     # Volatility regime classification
     if current_vol < mean_vol - 0.5 * std_vol:
         regime         = "low"
-        position_scale = 1.0   # Low vol → full position
+        position_scale = 1.0
     elif current_vol > mean_vol + 0.5 * std_vol:
         regime         = "high"
-        position_scale = 0.5   # High vol → half position
+        position_scale = 0.5
     else:
         regime         = "medium"
-        position_scale = 0.75  # Medium vol → 75% position
+        position_scale = 0.75
 
     return {
-        "ticker":        ticker,
-        "current_vol":   round(current_vol, 4),
-        "vol_expanding": vol_expanding,
-        "vol_regime":    regime,
+        "ticker":         ticker,
+        "current_vol":    round(current_vol, 4),
+        "vol_regime":     regime,
         "position_scale": position_scale
     }
+
